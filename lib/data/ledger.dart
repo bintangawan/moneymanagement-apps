@@ -48,6 +48,8 @@ class Ledger {
 
   final Database db;
 
+  static const entryPageSize = 40;
+
   static Future<Ledger> open() async => Ledger(
     await openDatabase(
       '${await getDatabasesPath()}/kelola_uang.db',
@@ -107,12 +109,13 @@ class Ledger {
   Future<List<RowData>> entries({
     EntryFilter filter = const EntryFilter(),
     int offset = 0,
+    int limit = entryPageSize,
   }) => db.rawQuery(
     '''
     SELECT e.*, c.name AS category, c.kind, w.name AS wallet $joins
-    WHERE ${filter._predicate} ORDER BY e.day DESC, e.id DESC LIMIT 40 OFFSET ?
+    WHERE ${filter._predicate} ORDER BY e.day DESC, e.id DESC LIMIT ? OFFSET ?
   ''',
-    [...filter._arguments, offset],
+    [...filter._arguments, limit, offset],
   );
 
   Future<List<RowData>> totals(

@@ -146,7 +146,7 @@ class _WalletDetailState extends State<WalletDetail> {
         future: wallet,
         retry: refresh,
         content: (row) => EntryList(
-          key: ValueKey(revision),
+          revision: revision,
           ledger: widget.ledger,
           filter: EntryFilter(wallet: id),
           onChange: changed,

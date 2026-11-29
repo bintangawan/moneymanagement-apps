@@ -13,12 +13,14 @@ class EntryList extends StatefulWidget {
     super.key,
     required this.ledger,
     required this.filter,
+    required this.revision,
     required this.onChange,
     required this.empty,
     required this.header,
   });
   final Ledger ledger;
   final EntryFilter filter;
+  final int revision;
   final VoidCallback onChange;
   final String empty;
   final Widget header;
@@ -28,18 +30,43 @@ class EntryList extends StatefulWidget {
 
 class _EntryListState extends State<EntryList> {
   final rows = <RowData>[];
+  final scroll = ScrollController();
   bool loading = false;
   bool failed = false;
+  bool failedReload = false;
   bool more = true;
+  int request = 0;
 
   @override
   void initState() {
     super.initState();
+    scroll.addListener(loadNearEnd);
     load();
   }
 
-  Future<void> load() async {
-    if (loading || !more) return;
+  @override
+  void didUpdateWidget(covariant EntryList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision) load(reload: true);
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void loadNearEnd() {
+    if (!failed && scroll.position.extentAfter < 320) load();
+  }
+
+  Future<void> load({bool reload = false}) async {
+    if (!reload && (loading || !more)) return;
+    final currentRequest = ++request;
+    final offset = reload ? 0 : rows.length;
+    final limit = reload && rows.length > Ledger.entryPageSize
+        ? rows.length
+        : Ledger.entryPageSize;
     setState(() {
       loading = true;
       failed = false;
@@ -47,22 +74,29 @@ class _EntryListState extends State<EntryList> {
     try {
       final entries = await widget.ledger.entries(
         filter: widget.filter,
-        offset: rows.length,
+        offset: offset,
+        limit: limit,
       );
-      if (!mounted) return;
+      if (!mounted || currentRequest != request) return;
       setState(() {
+        if (reload) rows.clear();
         rows.addAll(entries);
-        more = entries.length == 40;
+        more = entries.length == limit;
+        loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => failed = true);
-    } finally {
-      if (mounted) setState(() => loading = false);
+      if (!mounted || currentRequest != request) return;
+      setState(() {
+        failed = true;
+        failedReload = reload;
+        loading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) => ListView.builder(
+    controller: scroll,
     padding: const EdgeInsets.all(16),
     itemCount: rows.length + 2,
     itemBuilder: (context, index) {
@@ -74,9 +108,9 @@ class _EntryListState extends State<EntryList> {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        if (more) {
+        if (failed || more) {
           return TextButton(
-            onPressed: load,
+            onPressed: () => load(reload: failed && failedReload),
             child: Text(failed ? 'Gagal memuat. Coba lagi' : 'Muat lagi'),
           );
         }

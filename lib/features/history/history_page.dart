@@ -102,7 +102,8 @@ class _HistoryPageState extends State<HistoryPage> {
       filters.category,
     ].nonNulls.length;
     return EntryList(
-      key: ValueKey((version, widget.revision)),
+      key: ValueKey(version),
+      revision: widget.revision,
       ledger: widget.ledger,
       filter: filter,
       onChange: widget.changed,
@@ -153,7 +154,7 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(height: 8),
           QueryView(
             future: totals,
-            retry: () => changed(() {}),
+            retry: () => setState(() => totals = load()),
             content: (rows) => TotalsPanel(rows, compact: true),
           ),
           const SizedBox(height: 12),
