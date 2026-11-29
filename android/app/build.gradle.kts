@@ -43,3 +43,13 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Compile the SQLite plugin with the same SDK as the app.
+val appCompileSdk = flutter.compileSdkVersion
+project(":sqflite_android").let { sqlite ->
+    sqlite.pluginManager.withPlugin("com.android.library") {
+        sqlite.extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
+            finalizeDsl { it.compileSdk = appCompileSdk }
+        }
+    }
+}
