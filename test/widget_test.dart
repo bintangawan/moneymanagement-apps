@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kelola_uang/app/finance_theme.dart';
 import 'package:kelola_uang/core/dates.dart';
 import 'package:kelola_uang/core/formatting.dart';
+import 'package:kelola_uang/features/transactions/transactions.dart';
 import 'package:kelola_uang/shared/finance_widgets.dart';
 
 void main() {
@@ -33,5 +35,47 @@ void main() {
       );
       expect(find.text('+Rp12.000'), findsOneWidget);
     }
+  });
+
+  testWidgets('fits a large amount and transaction labels at 320 dp', (
+    tester,
+  ) async {
+    final font = FontLoader('Hanken Grotesk')
+      ..addFont(rootBundle.load('assets/fonts/HankenGrotesk-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/HankenGrotesk-Bold.ttf'));
+    await tester.runAsync(font.load);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: financeTheme(Brightness.light),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FinanceCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: EntryTile(const {
+                'kind': 'expense',
+                'category': 'Transportasi Umum',
+                'wallet': 'Rekening utama',
+                'amount': 999999999999,
+              }, () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('\u2212Rp999.999.999.999').hitTestable(), findsOneWidget);
+    expect(
+      tester.getSize(find.text('Transportasi Umum')).width,
+      greaterThan(100),
+    );
   });
 }

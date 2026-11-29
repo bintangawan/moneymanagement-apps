@@ -17,16 +17,21 @@ void main() {
     await font.load();
   });
 
-  for (final (mode, label) in [
-    (ThemeMode.light, 'Terang'),
-    (ThemeMode.dark, 'Gelap'),
+  for (final (mode, label, size, textScale) in [
+    (ThemeMode.light, 'Terang', const Size(390, 844), 1.0),
+    (ThemeMode.dark, 'Gelap', const Size(390, 844), 1.0),
+    (ThemeMode.light, 'Terang', const Size(320, 640), 1.65),
+    (ThemeMode.dark, 'Gelap', const Size(320, 640), 1.65),
   ]) {
-    testWidgets('uses the financial screens and persists $label at 390 × 844', (
+    final viewport = '${size.width} x ${size.height}, ${textScale}x text';
+    testWidgets('uses the financial screens in $label at $viewport', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
 
@@ -52,18 +57,29 @@ void main() {
           await frame();
         }
         expect(finder, findsWidgets);
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
 
       Future<void> tap(Finder finder) async {
         await rendered(finder);
-        await tester.ensureVisible(finder);
+        for (var trial = 0; trial < 16; trial++) {
+          await tester.ensureVisible(finder);
+          if (finder.hitTestable().evaluate().isNotEmpty) break;
+          await frame();
+        }
+        expect(finder.hitTestable(), findsWidgets);
         await tester.tap(finder);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
 
-      Future<void> text(String value) => tap(find.text(value).last);
+      Future<void> text(String value) async {
+        final matches = find.text(value);
+        await rendered(matches);
+        await tap(matches.last);
+      }
+
       Future<void> tab(String value) =>
           tap(find.widgetWithText(NavigationDestination, value));
       Finder field(String value) => find.widgetWithText(TextFormField, value);
@@ -120,7 +136,7 @@ void main() {
       await tester.pump();
       expect(
         tester.getBottomLeft(find.text('Simpan transaksi')).dy,
-        lessThan(564),
+        lessThan(size.height - 280),
       );
       tester.view.resetViewInsets();
       await tester.pump();

@@ -156,23 +156,39 @@ class EntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final income = row['kind'] == 'income';
     final colors = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: FinanceIcon(
-        income ? Icons.south_west : Icons.north_east,
-        expense: !income,
+    final amount = Money(
+      row['amount'] as int,
+      prefix: income ? '+' : '−',
+      style: TextStyle(
+        color: income ? colors.primary : colors.tertiary,
+        fontWeight: FontWeight.w700,
       ),
-      title: Text(row['category'] as String),
-      subtitle: Text(row['wallet'] as String),
-      trailing: Money(
-        row['amount'] as int,
-        prefix: income ? '+' : '−',
-        style: TextStyle(
-          color: income ? colors.primary : colors.tertiary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      onTap: onTap,
+    );
+    final wallet = Text(row['wallet'] as String);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sideBySide =
+            constraints.maxWidth >= 320 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 20;
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          isThreeLine: !sideBySide,
+          leading: FinanceIcon(
+            income ? Icons.south_west : Icons.north_east,
+            expense: !income,
+          ),
+          title: Text(row['category'] as String),
+          subtitle: sideBySide
+              ? wallet
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [wallet, amount],
+                ),
+          trailing: sideBySide ? amount : null,
+          onTap: onTap,
+        );
+      },
     );
   }
 }

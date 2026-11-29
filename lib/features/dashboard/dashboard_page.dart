@@ -311,13 +311,21 @@ class _CashTrendState extends State<CashTrend> {
           ),
         ),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final index in [0, widget.count ~/ 2, widget.count - 1])
-              Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatShortDate(DateTime.parse(day(index))),
+            for (final (index, alignment) in [
+              (0, TextAlign.start),
+              (widget.count ~/ 2, TextAlign.center),
+              (widget.count - 1, TextAlign.end),
+            ])
+              Expanded(
+                child: Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatShortMonthDay(localDay(widget.range.start, index)),
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: alignment,
+                ),
               ),
           ],
         ),
