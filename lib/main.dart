@@ -6,6 +6,7 @@ import 'ledger.dart';
 
 part 'categories.dart';
 part 'transactions.dart';
+part 'wallets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -138,7 +139,7 @@ class _HomeState extends State<Home> {
         ),
       ),
       const EmptyMessage('Belum ada riwayat'),
-      const EmptyMessage('Belum ada dompet'),
+      WalletsPage(widget.ledger, refresh, revision),
       ListView(
         padding: const EdgeInsets.all(16),
         children: [
