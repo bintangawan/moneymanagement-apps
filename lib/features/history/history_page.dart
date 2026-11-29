@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:kelola_uang/core/dates.dart';
 import 'package:kelola_uang/core/formatting.dart';
 import 'package:kelola_uang/data/ledger.dart';
+import 'package:kelola_uang/features/history/history_range_sheet.dart';
 import 'package:kelola_uang/features/transactions/transactions.dart';
 import 'package:kelola_uang/shared/finance_widgets.dart';
 
@@ -55,11 +56,11 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> choosePeriod(Period value) async {
     if (value == Period.custom) {
-      final result = await showDateRangePicker(
+      final result = await showModalBottomSheet<DateTimeRange>(
         context: context,
-        firstDate: DateTime(1900),
-        lastDate: DateTime(2200, 12, 31),
-        initialDateRange: custom ?? range,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => HistoryRangeSheet(custom ?? range),
       );
       if (result == null || !mounted) return;
       changed(() {
@@ -74,14 +75,22 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  void step(int direction) => changed(
-    () => anchor = switch (period) {
-      Period.week => localDay(anchor, direction * 7),
-      Period.month => DateTime(anchor.year, anchor.month + direction),
-      Period.year => DateTime(anchor.year + direction),
-      Period.custom => anchor,
-    },
-  );
+  DateTime shiftedAnchor(int direction) => switch (period) {
+    Period.week => localDay(anchor, direction * 7),
+    Period.month => DateTime(anchor.year, anchor.month + direction),
+    Period.year => DateTime(anchor.year + direction),
+    Period.custom => anchor,
+  };
+
+  VoidCallback? movePeriod(int direction) {
+    final next = shiftedAnchor(direction);
+    final nextRange = reportRange(period, next);
+    if (nextRange.start.isBefore(firstReportDate) ||
+        nextRange.end.isAfter(lastReportDate)) {
+      return null;
+    }
+    return () => changed(() => anchor = next);
+  }
 
   Future<void> chooseFilters() async {
     final result = await showModalBottomSheet<HistoryFilters>(
@@ -132,7 +141,7 @@ class _HistoryPageState extends State<HistoryPage> {
               if (period != Period.custom)
                 IconButton(
                   tooltip: 'Periode sebelumnya',
-                  onPressed: () => step(-1),
+                  onPressed: movePeriod(-1),
                   icon: const Icon(Icons.chevron_left),
                 ),
               Expanded(
@@ -144,7 +153,7 @@ class _HistoryPageState extends State<HistoryPage> {
               if (period != Period.custom)
                 IconButton(
                   tooltip: 'Periode berikutnya',
-                  onPressed: () => step(1),
+                  onPressed: movePeriod(1),
                   icon: const Icon(Icons.chevron_right),
                 ),
             ],
@@ -153,7 +162,7 @@ class _HistoryPageState extends State<HistoryPage> {
           QueryView(
             future: totals,
             retry: () => changed(() {}),
-            content: TotalsPanel.new,
+            content: (rows) => TotalsPanel(rows, compact: true),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

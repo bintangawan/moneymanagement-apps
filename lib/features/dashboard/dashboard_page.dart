@@ -9,6 +9,7 @@ import 'package:kelola_uang/shared/ui_actions.dart';
 
 typedef DashboardData = ({
   int balance,
+  int activeWallets,
   List<RowData> daily,
   List<RowData> categories,
 });
@@ -46,6 +47,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final names = {for (final row in result[3]) row['id']: row['name']};
     return (
       balance: balanceOf(result[0]),
+      activeWallets: result[0].where(active).length,
       daily: result[1],
       categories: [
         for (final row in result[2]) {...row, 'name': names[row['bucket']]},
@@ -86,11 +88,48 @@ class _DashboardPageState extends State<DashboardPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            BalancePanel('Saldo gabungan saat ini', result.balance),
+            FinanceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total saldo saat ini',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Money(
+                    result.balance,
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('${result.activeWallets} dompet aktif'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () async {
-                if (await openPage<bool>(context, EntryForm(widget.ledger)) ==
+                if (await openPage<bool>(
+                          context,
+                          EntryForm(
+                            widget.ledger,
+                            onCategoriesChanged: widget.changed,
+                          ),
+                        ) ==
                         true &&
                     mounted) {
                   widget.changed();
@@ -114,38 +153,56 @@ class _DashboardPageState extends State<DashboardPage> {
             const SizedBox(height: 8),
             Text(rangeLabel(context, range), style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
-            TotalsPanel(result.daily),
-            const SizedBox(height: 24),
-            Text('Arus kas harian', style: theme.textTheme.titleLarge),
-            CashTrend(
-              key: ValueKey((days, dateKey(range.end))),
-              range: range,
-              count: days,
-              daily: result.daily,
+            TotalsPanel(result.daily, compact: true),
+            const SizedBox(height: 12),
+            FinanceCard(
+              child: CashTrend(
+                key: ValueKey((days, dateKey(range.end))),
+                range: range,
+                count: days,
+                daily: result.daily,
+              ),
             ),
-            const SizedBox(height: 24),
-            Text('Pengeluaran per kategori', style: theme.textTheme.titleLarge),
-            if (result.categories.isEmpty)
-              const EmptyMessage('Belum ada pengeluaran pada periode ini'),
-            for (final row in result.categories) ...[
-              const SizedBox(height: 12),
-              Row(
+            const SizedBox(height: 12),
+            FinanceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: Text(row['name'] as String)),
-                  const SizedBox(width: 8),
-                  Flexible(child: Money(row['total'] as int)),
+                  Text(
+                    'Pengeluaran per kategori',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (result.categories.isEmpty)
+                    const EmptyMessage(
+                      'Belum ada pengeluaran pada periode ini',
+                    ),
+                  for (final row in result.categories) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: Text(row['name'] as String)),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Money(
+                            row['total'] as int,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: (row['total'] as int) / expense,
+                      color: theme.colorScheme.tertiary,
+                      semanticsLabel: row['name'] as String,
+                    ),
+                    Text(
+                      '${((row['total'] as int) * 100 / expense).toStringAsFixed(1).replaceAll('.', ',')}%',
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: (row['total'] as int) / expense,
-                color: theme.colorScheme.tertiary,
-                semanticsLabel: row['name'] as String,
-              ),
-              Text(
-                '${((row['total'] as int) * 100 / expense).toStringAsFixed(1).replaceAll('.', ',')}%',
-              ),
-            ],
+            ),
           ],
         ),
       );
@@ -186,6 +243,10 @@ class _CashTrendState extends State<CashTrend> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          'Tren arus kas harian',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 16,
@@ -196,42 +257,70 @@ class _CashTrendState extends State<CashTrend> {
         ),
         const SizedBox(height: 12),
         ExcludeSemantics(
-          child: SizedBox(
-            height: 112,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var index = 0; index < widget.count; index++)
-                  Expanded(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: index == selected
-                            ? colors.surfaceContainerHighest
-                            : null,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 2 + 104 * values(index).$1 / peak,
-                              color: colors.primary,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              void select(double x) {
+                final index = (x * widget.count / constraints.maxWidth)
+                    .floor()
+                    .clamp(0, widget.count - 1);
+                setState(() => selected = index);
+              }
+
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (event) => select(event.localPosition.dx),
+                onHorizontalDragUpdate: (event) =>
+                    select(event.localPosition.dx),
+                child: SizedBox(
+                  height: 112,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var index = 0; index < widget.count; index++)
+                        Expanded(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: index == selected
+                                  ? colors.surfaceContainerHighest
+                                  : null,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    height: 104 * values(index).$1 / peak,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Container(
+                                    height: 104 * values(index).$2 / peak,
+                                    color: colors.tertiary,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                              ],
                             ),
                           ),
-                          Expanded(
-                            child: Container(
-                              height: 2 + 104 * values(index).$2 / peak,
-                              color: colors.tertiary,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                        ],
-                      ),
-                    ),
+                        ),
+                    ],
                   ),
-              ],
-            ),
+                ),
+              );
+            },
           ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final index in [0, widget.count ~/ 2, widget.count - 1])
+              Text(
+                MaterialLocalizations.of(
+                  context,
+                ).formatShortDate(DateTime.parse(day(index))),
+              ),
+          ],
         ),
         Slider(
           value: selected.toDouble(),
