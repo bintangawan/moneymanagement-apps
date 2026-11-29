@@ -1,122 +1,223 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'ledger.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const KelolaUang());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+ThemeData financeTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final surface = dark ? const Color(0xff19241e) : Colors.white;
+  final background = dark ? const Color(0xff101713) : const Color(0xfff4f8f5);
+  final primary = dark ? const Color(0xff83e3b4) : const Color(0xff176449);
+  final text = dark ? const Color(0xffedf6f0) : const Color(0xff13251d);
+  final scheme =
+      ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
+        primary: primary,
+        onPrimary: dark ? const Color(0xff10241b) : Colors.white,
+        surface: surface,
+        onSurface: text,
+        onSurfaceVariant: dark
+            ? const Color(0xffafc2b7)
+            : const Color(0xff456057),
+        tertiary: dark ? const Color(0xffffab82) : const Color(0xff9a431e),
+        secondary: dark ? const Color(0xffa6b9ff) : const Color(0xff3556a8),
+      );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: background,
+    visualDensity: VisualDensity.standard,
+    appBarTheme: AppBarTheme(
+      backgroundColor: background,
+      foregroundColor: text,
+    ),
+    navigationBarTheme: NavigationBarThemeData(backgroundColor: surface),
+    inputDecorationTheme: const InputDecorationTheme(
+      border: OutlineInputBorder(),
+    ),
+  );
+}
 
-  // This widget is the root of your application.
+class KelolaUang extends StatefulWidget {
+  const KelolaUang({super.key});
+  @override
+  State<KelolaUang> createState() => _KelolaUangState();
+}
+
+class _KelolaUangState extends State<KelolaUang> {
+  late Future<Ledger> opening = open();
+  ThemeMode mode = ThemeMode.system;
+
+  Future<Ledger> open() async {
+    final ledger = await Ledger.open();
+    final saved = await ledger.theme();
+    if (mounted) {
+      setState(() => mode = ThemeMode.values.byName(saved ?? 'system'));
+    }
+    return ledger;
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Kelola Uang',
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('id', 'ID'),
+    supportedLocales: const [Locale('id', 'ID')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: financeTheme(Brightness.light),
+    darkTheme: financeTheme(Brightness.dark),
+    themeMode: mode,
+    home: FutureBuilder<Ledger>(
+      future: opening,
+      builder: (context, state) {
+        if (state.hasError) {
+          return Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => setState(() => opening = open()),
+                child: const Text('Gagal membuka data. Coba lagi'),
+              ),
+            ),
+          );
+        }
+        if (!state.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return Home(
+          ledger: state.requireData,
+          mode: mode,
+          changeTheme: (value) async {
+            await state.requireData.saveTheme(value.name);
+            if (mounted) setState(() => mode = value);
+          },
+        );
+      },
+    ),
+  );
+}
+
+class Home extends StatefulWidget {
+  const Home({
+    super.key,
+    required this.ledger,
+    required this.mode,
+    required this.changeTheme,
+  });
+  final Ledger ledger;
+  final ThemeMode mode;
+  final Future<void> Function(ThemeMode) changeTheme;
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  int index = 0;
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    final pages = <Widget>[
+      const EmptyMessage('Belum ada transaksi'),
+      const EmptyMessage('Belum ada riwayat'),
+      const EmptyMessage('Belum ada dompet'),
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Tema', style: Theme.of(context).textTheme.titleMedium),
+          RadioGroup<ThemeMode>(
+            groupValue: widget.mode,
+            onChanged: (value) async {
+              if (value != null) {
+                await saveAction(context, () => widget.changeTheme(value));
+              }
+            },
+            child: const Column(
+              children: [
+                RadioListTile(value: ThemeMode.system, title: Text('Sistem')),
+                RadioListTile(value: ThemeMode.light, title: Text('Terang')),
+                RadioListTile(value: ThemeMode.dark, title: Text('Gelap')),
+              ],
+            ),
+          ),
+          const ListTile(
+            leading: Icon(Icons.phone_android),
+            title: Text('Data tersimpan di perangkat ini'),
+          ),
+        ],
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    ];
+    const destinations = [
+      NavigationDestination(
+        icon: Icon(Icons.dashboard_outlined),
+        label: 'Dashboard',
+      ),
+      NavigationDestination(icon: Icon(Icons.history), label: 'Riwayat'),
+      NavigationDestination(
+        icon: Icon(Icons.account_balance_wallet_outlined),
+        label: 'Dompet',
+      ),
+      NavigationDestination(
+        icon: Icon(Icons.settings_outlined),
+        label: 'Pengaturan',
+      ),
+    ];
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: Text(index == 0 ? 'Kelola Uang' : destinations[index].label),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
+      body: SafeArea(
+        top: false,
+        child: IndexedStack(index: index, children: pages),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      bottomNavigationBar: NavigationBar(
+        destinations: destinations,
+        selectedIndex: index,
+        onDestinationSelected: (value) => setState(() => index = value),
       ),
     );
+  }
+}
+
+class EmptyMessage extends StatelessWidget {
+  const EmptyMessage(this.message, {super.key});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Center(child: Text(message, textAlign: TextAlign.center)),
+  );
+}
+
+class Money extends StatelessWidget {
+  const Money(this.amount, {super.key, this.prefix = '', this.style});
+  final int amount;
+  final String prefix;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) => Text(
+    '$prefix${rupiah(amount)}',
+    style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
+}
+
+Future<bool> saveAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menyimpan perubahan. Coba lagi.')),
+      );
+    }
+    return false;
   }
 }
