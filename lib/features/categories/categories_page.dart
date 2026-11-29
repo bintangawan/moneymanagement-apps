@@ -30,40 +30,79 @@ class _CategoriesPageState extends State<CategoriesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Kategori')),
-    body: QueryView(
-      future: data,
-      retry: refresh,
-      content: (rows) {
-        final visible = rows
-            .where((row) => row['kind'] == kind && active(row) != archived)
-            .toList();
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            KindPicker(kind, (value) => setState(() => kind = value)),
-            SwitchListTile(
-              title: const Text('Tampilkan arsip'),
-              value: archived,
-              onChanged: (value) => setState(() => archived = value),
-            ),
-            if (visible.isEmpty)
-              const EmptyMessage('Belum ada kategori di sini'),
-            for (final row in visible)
-              ListTile(
-                title: Text(row['name'] as String),
-                leading: const Icon(Icons.label_outline),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => edit(row),
+    body: Column(
+      children: [
+        Expanded(
+          child: QueryView(
+            future: data,
+            retry: refresh,
+            content: (rows) {
+              final visible = rows
+                  .where(
+                    (row) => row['kind'] == kind && active(row) != archived,
+                  )
+                  .toList();
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  KindPicker(kind, (value) => setState(() => kind = value)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          archived ? 'Kategori arsip' : 'Kategori aktif',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => setState(() => archived = !archived),
+                        icon: Icon(
+                          archived
+                              ? Icons.arrow_back
+                              : Icons.inventory_2_outlined,
+                        ),
+                        label: Text(archived ? 'Aktif' : 'Lihat arsip'),
+                      ),
+                    ],
+                  ),
+                  if (visible.isEmpty)
+                    const EmptyMessage('Belum ada kategori di sini'),
+                  for (final row in visible)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: FinanceCard(
+                        padding: EdgeInsets.zero,
+                        child: ListTile(
+                          title: Text(row['name'] as String),
+                          leading: FinanceIcon(
+                            Icons.label_outline,
+                            expense: kind == 'expense',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => edit(row),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        if (!archived)
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: edit,
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah kategori'),
               ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: edit,
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah kategori'),
             ),
-          ],
-        );
-      },
+          ),
+      ],
     ),
   );
 }
@@ -112,59 +151,93 @@ class _CategoryFormState extends State<CategoryForm> {
     appBar: AppBar(
       title: Text(widget.row == null ? 'Tambah kategori' : 'Ubah kategori'),
     ),
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextFormField(
-            controller: name,
-            maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Nama kategori'),
-            validator: requiredName,
-          ),
-          const SizedBox(height: 12),
-          FutureBuilder(
-            future: used,
-            builder: (_, state) => KindPicker(
-              kind,
-              state.data == false && !busy
-                  ? (value) => setState(() => kind = value)
-                  : null,
+    body: SafeArea(
+      top: false,
+      child: Form(
+        key: form,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: name,
+              maxLength: 60,
+              decoration: const InputDecoration(labelText: 'Nama kategori'),
+              validator: requiredName,
             ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () {
-                    if (form.currentState!.validate()) {
-                      write({'name': name.text.trim(), 'kind': kind});
-                    }
-                  },
-            child: const Text('Simpan'),
-          ),
-          if (widget.row != null)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      final archive = active(widget.row!);
-                      if (archive &&
-                          !await confirm(
-                            context,
-                            'Arsipkan',
-                            'Kategori tetap tampil pada transaksi yang sudah dicatat.',
-                          )) {
-                        return;
-                      }
-                      if (mounted) await write({'archived': archive ? 1 : 0});
-                    },
-              child: Text(
-                active(widget.row!) ? 'Arsipkan' : 'Aktifkan kembali',
+            const SizedBox(height: 12),
+            Text(
+              'Jenis kategori',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder(
+              future: used,
+              builder: (_, state) {
+                final locked = state.data == true;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KindPicker(
+                      kind,
+                      state.data == false && !busy
+                          ? (value) => setState(() => kind = value)
+                          : null,
+                    ),
+                    if (locked)
+                      const ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.lock_outline),
+                        title: Text(
+                          'Jenis terkunci karena kategori sudah digunakan.',
+                        ),
+                      ),
+                    if (state.hasError)
+                      const Text(
+                        'Gagal memeriksa jenis kategori. Nama masih bisa diubah.',
+                      ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed:
+                          busy || state.connectionState != ConnectionState.done
+                          ? null
+                          : () {
+                              if (form.currentState!.validate()) {
+                                write({
+                                  'name': name.text.trim(),
+                                  if (state.data == false) 'kind': kind,
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.check),
+                      label: Text(busy ? 'Menyimpan…' : 'Simpan kategori'),
+                    ),
+                  ],
+                );
+              },
+            ),
+            if (widget.row != null)
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final archive = active(widget.row!);
+                        if (archive &&
+                            !await confirm(
+                              context,
+                              'Arsipkan kategori?',
+                              'Kategori tetap tampil pada transaksi yang sudah dicatat.',
+                              confirmLabel: 'Arsipkan',
+                            )) {
+                          return;
+                        }
+                        if (mounted) await write({'archived': archive ? 1 : 0});
+                      },
+                child: Text(
+                  active(widget.row!) ? 'Arsipkan' : 'Aktifkan kembali',
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
   );
