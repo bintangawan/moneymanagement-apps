@@ -1,0 +1,28 @@
+Rancang UI aplikasi mobile Flutter bernama Kelola Uang, untuk mencatat keuangan pribadi secara offline. Target utama Android dengan artboard 390 × 844. Gunakan bahasa Indonesia, rupiah seperti Rp1.250.000, format tanggal lokal, dan data contoh yang saling konsisten. Pengguna harus bisa memahami saldo dalam sekali lihat dan mencatat transaksi dengan sedikit langkah.
+
+DELIVERABLE
+Buat tepat 10 jenis layar untuk satu aplikasi. Tampilkan masing-masing dalam tema terang dan gelap, jadi total 20 artboard utama. Pakai nama dan nomor layar di bawah untuk menamai artboard, tanpa menampilkan nomor tersebut di UI. Varian tambah/ubah, keadaan kosong, dialog, date picker, dan filter adalah state atau overlay dari layar terkait dan tidak menambah hitungan 10 jenis layar. Jika perlu dikerjakan bertahap, pertahankan daftar layar, komponen, token, dan data contoh yang sama di setiap batch.
+
+10 LAYAR
+1. Dashboard. Jadikan saldo gabungan dompet aktif sebagai fokus visual. Di bawahnya tampilkan kontrol 7 hari / 30 hari, tanggal periode, pemasukan, pengeluaran, selisih, grafik tren harian, dan rincian pengeluaran per kategori. Saldo gabungan adalah saldo saat ini. Sediakan aksi Catat transaksi.
+2. Riwayat. Tampilkan periode Minggu / Bulan / Tahun / Rentang, kontrol periode sebelumnya dan berikutnya untuk periode kalender, ikhtisar pemasukan/pengeluaran/selisih, serta filter jenis, kategori dan dompet. Kelompokkan transaksi per tanggal. Ketuk baris untuk membuka detail.
+3. Detail transaksi. Tampilkan nominal bertanda, jenis, kategori, dompet, tanggal, dan catatan jika ada. Sediakan Ubah dan Hapus, dengan konfirmasi hapus.
+4. Form transaksi. Gunakan satu layout untuk tambah dan ubah. Isi jenis Pemasukan / Pengeluaran, nominal rupiah, kategori yang sesuai jenis, dompet, tanggal, dan catatan opsional. Sediakan akses kelola kategori dan tombol Simpan. Tunjukkan validasi dekat kolom.
+5. Dompet. Tampilkan saldo gabungan dan daftar dompet aktif dengan nama dan saldo masing-masing, serta akses ke dompet arsip. Sediakan Tambah dompet.
+6. Detail dompet. Utamakan saldo saat ini, lalu transaksi dompet dan aksi Tambah saldo, Ubah dompet, serta Arsipkan. Tambah saldo membuka form transaksi dengan Pemasukan dan dompet ini sudah dipilih.
+7. Form dompet. Satu layout untuk tambah dan ubah. Saat tambah, tampilkan nama dan saldo awal dengan nilai awal Rp0. Saat ubah, tampilkan pengaturan nama. Beri penjelasan singkat di input saldo awal bahwa saldo awal tidak tercatat sebagai pemasukan.
+8. Kategori. Gunakan kontrol Pemasukan / Pengeluaran. Tampilkan daftar kategori seperti Gaji, Bonus, Makan, dan Transportasi, dengan akses ke kategori arsip dan aksi Tambah kategori. Membuka kategori menuju form ubah.
+9. Form kategori. Form tambah atau ubah dengan nama dan jenis. Saat mengubah kategori yang sudah dipakai, jenisnya terkunci. Sediakan Simpan dan tampilkan opsi Arsipkan saat mengubah kategori aktif.
+10. Pengaturan. Tampilkan pemilih tema Sistem / Terang / Gelap dan pintasan Kelola kategori. Jelaskan dengan singkat bahwa data tersimpan di perangkat.
+
+NAVIGASI DAN STATE
+Gunakan navigasi bawah Dashboard, Riwayat, Dompet, dan Pengaturan pada empat layar utama. Layar detail dan form memakai tombol kembali di app bar. Rancang contoh state kosong untuk pemakaian pertama dan hasil filter kosong. Tunjukkan juga overlay rentang tanggal, filter riwayat, konfirmasi hapus, konfirmasi arsip, dan state gagal simpan pada layar asal. Arsip tetap muncul pada transaksi lama. Pertahankan aksi utama dalam jangkauan jempol dan perhatikan safe area serta keyboard.
+
+ARAH VISUAL
+Buat tampilan cerah dan rapi dengan kontras yang jelas, fokus pada angka, serta ritme antara ruang kosong, pembatas, dan baris data. Jadikan saldo dashboard elemen dengan tipografi terbesar. Gunakan tipografi sans yang jelas dan angka tabular. Gunakan kartu hanya untuk kelompok data yang membutuhkan batas visual. Gunakan ikon yang konsisten dengan label, sudut 12–16 dp, dan elevasi minimal. Hindari gradien dekoratif, glassmorphism, ikon 3D generik, kartu bersarang, pil di setiap label, ilustrasi stok, slogan, dan teks pengisi. Pertahankan ukuran sentuh minimal 48 dp dan kontras teks biasa minimal 4,5:1. Bedakan pemasukan dan pengeluaran dengan tanda, label, dan warna. Grafik harus memiliki legenda atau label langsung.
+
+PALET AWAL
+Terang: latar #F4F8F5, permukaan #FFFFFF, teks #13251D, teks sekunder #456057, aksi dan pemasukan #176449, teks pada aksi #FFFFFF, pengeluaran #9A431E, aksen grafik #3556A8.
+Gelap: latar #101713, permukaan #19241E, teks #EDF6F0, teks sekunder #AFC2B7, aksi dan pemasukan #83E3B4, teks pada aksi #10241B, pengeluaran #FFAB82, aksen grafik #A6B9FF.
+
+Gunakan komponen yang dapat dipakai ulang di Flutter untuk navigasi, tombol, kontrol periode, baris transaksi, formulir, dan grafik. Pertahankan hierarki, jarak, dan komponen yang sama antara tema terang dan gelap.
