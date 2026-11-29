@@ -46,4 +46,19 @@ APK tersedia di `build/app/outputs/flutter-apk/app-release.apk`. Untuk penggunaa
 - [AGENTS.md](AGENTS.md) memandu Codex saat implementasi.
 - [RULES.md](RULES.md) mengatur verifikasi dan commit per fitur.
 
-Desain menggunakan token di `DESIGN.md`. Verifikasi terhadap artboard Stitch masih tertunda karena artboard proyek belum dapat dibaca dari tautan yang tersedia.
+Artboard [Desain UI Kelola Uang Flutter](https://stitch.google.com/projects/14984698445474148149) dipetakan ke layar berikut. Setiap layar memakai komponen yang sama dalam tema terang dan gelap.
+
+| Artboard Stitch | Layar Flutter |
+| --- | --- |
+| 1. Dashboard | `DashboardPage` |
+| 2. Riwayat dan Filter Rentang Tanggal | `HistoryPage` dan `HistoryRangeSheet` |
+| 3. Detail Transaksi dan konfirmasi hapus | `EntryDetail` |
+| 4. Form Transaksi | `EntryForm` |
+| 5. Dompet | `WalletsPage` |
+| 6. Detail Dompet | `WalletDetail` |
+| 7. Form Dompet | `WalletForm` |
+| 8. Kategori | `CategoriesPage` |
+| 9. Form Kategori | `CategoryForm` |
+| 10. Pengaturan | `SettingsPage` |
+
+Beberapa artboard berlabel Gelap menampilkan latar terang. Flutter memakai token gelap dari `DESIGN.md` pada layar tersebut. Artboard Dashboard memiliki tinggi 1.161 piksel pada lebar 390 piksel, sehingga konten Flutter dapat digulir pada viewport 390 × 844. Konfirmasi arsip, kondisi kosong, loading, hasil filter kosong, dan gagal simpan memakai komponen Flutter dan aturan visual `DESIGN.md`. Desain menampilkan beberapa fitur tambahan di luar alur inti, termasuk lampiran struk, pilihan ikon kategori, serta ekspor dan pemulihan cadangan.
