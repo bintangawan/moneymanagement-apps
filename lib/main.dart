@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'ledger.dart';
 
 part 'categories.dart';
+part 'transactions.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,10 +121,22 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int index = 0;
+  int revision = 0;
+  void refresh() => setState(() => revision++);
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      const EmptyMessage('Belum ada transaksi'),
+      Center(
+        child: FilledButton(
+          onPressed: () async {
+            if (await openPage<bool>(context, EntryForm(widget.ledger)) ==
+                    true &&
+                mounted)
+              refresh();
+          },
+          child: const Text('Catat transaksi'),
+        ),
+      ),
       const EmptyMessage('Belum ada riwayat'),
       const EmptyMessage('Belum ada dompet'),
       ListView(
