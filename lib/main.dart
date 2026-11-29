@@ -154,7 +154,10 @@ class _HomeState extends State<Home> {
           ListTile(
             leading: const Icon(Icons.category_outlined),
             title: const Text('Kelola kategori'),
-            onTap: () => openPage<void>(context, CategoriesPage(widget.ledger)),
+            onTap: () async {
+              await openPage<void>(context, CategoriesPage(widget.ledger));
+              if (mounted) refresh();
+            },
           ),
           const ListTile(
             leading: Icon(Icons.phone_android),
