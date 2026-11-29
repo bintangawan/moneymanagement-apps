@@ -2,15 +2,10 @@ import 'package:sqflite/sqflite.dart';
 
 typedef RowData = Map<String, Object?>;
 
-String dateKey(DateTime date) => date.toIso8601String().substring(0, 10);
+bool active(RowData row) => row['archived'] == 0;
 
-String rupiah(int amount) {
-  final digits = amount.abs().toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => '.',
-  );
-  return '${amount < 0 ? '−' : ''}Rp$digits';
-}
+int balanceOf(Iterable<RowData> wallets) =>
+    wallets.where(active).fold(0, (sum, row) => sum + (row['balance'] as int));
 
 class Ledger {
   Ledger(this.db);

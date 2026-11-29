@@ -1,4 +1,11 @@
-part of 'main.dart';
+import 'package:flutter/material.dart';
+
+import 'package:kelola_uang/core/dates.dart';
+import 'package:kelola_uang/core/formatting.dart';
+import 'package:kelola_uang/data/ledger.dart';
+import 'package:kelola_uang/features/transactions/transactions.dart';
+import 'package:kelola_uang/shared/finance_widgets.dart';
+import 'package:kelola_uang/shared/ui_actions.dart';
 
 typedef DashboardData = ({
   int balance,

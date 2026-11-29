@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kelola_uang/ledger.dart';
-import 'package:kelola_uang/main.dart';
+import 'package:kelola_uang/app/finance_theme.dart';
+import 'package:kelola_uang/core/dates.dart';
+import 'package:kelola_uang/core/formatting.dart';
+import 'package:kelola_uang/shared/finance_widgets.dart';
 
 void main() {
   test('calendar reporting includes Monday through Sunday across years', () {

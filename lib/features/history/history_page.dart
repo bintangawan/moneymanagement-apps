@@ -1,68 +1,10 @@
-part of 'main.dart';
+import 'package:flutter/material.dart';
 
-enum Period { week, month, year, custom }
-
-DateTime localDay(DateTime value, [int offset = 0]) =>
-    DateTime(value.year, value.month, value.day + offset);
-
-DateTimeRange reportRange(Period period, DateTime anchor) {
-  final monday = localDay(anchor, 1 - anchor.weekday);
-  return switch (period) {
-    Period.week => DateTimeRange(start: monday, end: localDay(monday, 6)),
-    Period.month => DateTimeRange(
-      start: DateTime(anchor.year, anchor.month),
-      end: DateTime(anchor.year, anchor.month + 1, 0),
-    ),
-    Period.year => DateTimeRange(
-      start: DateTime(anchor.year),
-      end: DateTime(anchor.year, 12, 31),
-    ),
-    Period.custom => throw ArgumentError.value(period),
-  };
-}
-
-String rangeLabel(BuildContext context, DateTimeRange range) =>
-    '${readableDate(context, dateKey(range.start))} – ${readableDate(context, dateKey(range.end))}';
-
-class TotalsPanel extends StatelessWidget {
-  const TotalsPanel(this.totals, {super.key});
-  final List<RowData> totals;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    int sum(String kind) => totals
-        .where((row) => row['kind'] == kind)
-        .fold(0, (total, row) => total + (row['total'] as int));
-    final income = sum('income');
-    final expense = sum('expense');
-    return Column(
-      children: [
-        amountLine('Pemasukan', income, colors.primary),
-        amountLine('Pengeluaran', expense, colors.tertiary),
-        const Divider(),
-        amountLine('Selisih', income - expense, colors.onSurface),
-      ],
-    );
-  }
-
-  Widget amountLine(String label, int amount, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Flexible(child: Text(label)),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Money(
-            amount,
-            style: TextStyle(color: color, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
-    ),
-  );
-}
+import 'package:kelola_uang/core/dates.dart';
+import 'package:kelola_uang/core/formatting.dart';
+import 'package:kelola_uang/data/ledger.dart';
+import 'package:kelola_uang/features/transactions/transactions.dart';
+import 'package:kelola_uang/shared/finance_widgets.dart';
 
 typedef HistoryFilters = ({String? kind, int? wallet, int? category});
 

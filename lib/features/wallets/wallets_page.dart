@@ -1,7 +1,10 @@
-part of 'main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-int balanceOf(Iterable<RowData> wallets) =>
-    wallets.where(active).fold(0, (sum, row) => sum + (row['balance'] as int));
+import 'package:kelola_uang/data/ledger.dart';
+import 'package:kelola_uang/features/transactions/transactions.dart';
+import 'package:kelola_uang/shared/finance_widgets.dart';
+import 'package:kelola_uang/shared/ui_actions.dart';
 
 class WalletsPage extends StatefulWidget {
   const WalletsPage(this.ledger, this.changed, this.revision, {super.key});
@@ -72,40 +75,6 @@ class _WalletsPageState extends State<WalletsPage> {
       );
     },
   );
-}
-
-class BalancePanel extends StatelessWidget {
-  const BalancePanel(this.label, this.balance, {super.key});
-  final String label;
-  final int balance;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(color: theme.colorScheme.onPrimary)),
-            const SizedBox(height: 8),
-            Money(
-              balance,
-              style: theme.textTheme.headlineLarge?.copyWith(
-                color: theme.colorScheme.onPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class WalletDetail extends StatefulWidget {

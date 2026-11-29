@@ -1,65 +1,8 @@
-part of 'main.dart';
+import 'package:flutter/material.dart';
 
-String kindLabel(String kind) => kind == 'income' ? 'Pemasukan' : 'Pengeluaran';
-bool active(RowData row) => row['archived'] == 0;
-
-Future<bool> confirm(
-  BuildContext context,
-  String title,
-  String message,
-) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(title),
-          ),
-        ],
-      ),
-    ) ??
-    false;
-
-Future<T?> openPage<T>(BuildContext context, Widget page) =>
-    Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => page));
-
-class QueryView<T> extends StatelessWidget {
-  const QueryView({
-    super.key,
-    required this.future,
-    required this.content,
-    required this.retry,
-  });
-  final Future<T> future;
-  final Widget Function(T) content;
-  final VoidCallback retry;
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<T>(
-    future: future,
-    builder: (_, snapshot) {
-      if (snapshot.hasError) {
-        return Center(
-          child: TextButton(
-            onPressed: retry,
-            child: const Text('Gagal memuat. Coba lagi'),
-          ),
-        );
-      }
-      if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      return content(snapshot.requireData);
-    },
-  );
-}
+import 'package:kelola_uang/data/ledger.dart';
+import 'package:kelola_uang/shared/finance_widgets.dart';
+import 'package:kelola_uang/shared/ui_actions.dart';
 
 class CategoriesPage extends StatefulWidget {
   const CategoriesPage(this.ledger, {super.key});
@@ -120,23 +63,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
         );
       },
     ),
-  );
-}
-
-class KindPicker extends StatelessWidget {
-  const KindPicker(this.kind, this.change, {super.key});
-  final String kind;
-  final ValueChanged<String>? change;
-  @override
-  Widget build(BuildContext context) => SegmentedButton<String>(
-    segments: const [
-      ButtonSegment(value: 'income', label: Text('Pemasukan')),
-      ButtonSegment(value: 'expense', label: Text('Pengeluaran')),
-    ],
-    selected: {kind},
-    onSelectionChanged: change == null
-        ? null
-        : (value) => change!(value.single),
   );
 }
 
@@ -241,6 +167,3 @@ class _CategoryFormState extends State<CategoryForm> {
     ),
   );
 }
-
-String? requiredName(String? value) =>
-    (value ?? '').trim().isEmpty ? 'Masukkan nama' : null;
