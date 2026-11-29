@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'ledger.dart';
 
+part 'categories.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const KelolaUang());
@@ -141,6 +143,11 @@ class _HomeState extends State<Home> {
                 RadioListTile(value: ThemeMode.dark, title: Text('Gelap')),
               ],
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('Kelola kategori'),
+            onTap: () => openPage<void>(context, CategoriesPage(widget.ledger)),
           ),
           const ListTile(
             leading: Icon(Icons.phone_android),
