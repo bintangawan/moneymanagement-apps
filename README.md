@@ -2,7 +2,7 @@
 
 Aplikasi Flutter untuk mencatat pemasukan, pengeluaran, dan saldo dompet pribadi di HP. Rupiah (IDR) dan bahasa Indonesia menjadi default. Seluruh fitur inti berjalan offline, tanpa akun, hosting, atau backend.
 
-## Fitur yang direncanakan
+## Fitur
 
 | Area | Yang bisa dilakukan |
 | --- | --- |
@@ -26,11 +26,24 @@ Gunakan database lokal persisten berbasis SQLite di direktori data aplikasi. Dat
 
 Utamakan Android sebagai rilis pertama dengan APK yang bisa dipasang langsung. Gunakan kueri agregat sesuai periode, indeks tanggal dan dompet, daftar yang dimuat bertahap, serta aset kecil untuk menjaga aplikasi ringan.
 
-## Acuan sebelum implementasi
+## Menjalankan dan membangun APK
+
+Siapkan Flutter dan Android SDK, lalu jalankan perintah berikut dari direktori proyek.
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+APK tersedia di `build/app/outputs/flutter-apk/app-release.apk`. Untuk penggunaan pribadi, pasang APK langsung di HP Android atau jalankan `adb install -r build/app/outputs/flutter-apk/app-release.apk` pada perangkat yang terhubung. Konfigurasi saat ini memakai kunci debug dari template Flutter untuk penandatanganan APK lokal.
+
+## Acuan proyek
 
 - [STITCH.txt](STITCH.txt) berisi prompt Google Stitch untuk 10 layar.
 - [DESIGN.md](DESIGN.md) memuat aturan visual dan perilaku antarmuka.
 - [AGENTS.md](AGENTS.md) memandu Codex saat implementasi.
 - [RULES.md](RULES.md) mengatur verifikasi dan commit per fitur.
 
-Status saat ini adalah persiapan spesifikasi. Implementasi Flutter dimulai setelah desain Stitch dipilih.
+Desain menggunakan token di `DESIGN.md`. Verifikasi terhadap artboard Stitch masih tertunda karena artboard proyek belum dapat dibaca dari tautan yang tersedia.
