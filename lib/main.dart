@@ -8,6 +8,7 @@ part 'categories.dart';
 part 'transactions.dart';
 part 'wallets.dart';
 part 'history.dart';
+part 'dashboard.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -128,17 +129,7 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      Center(
-        child: FilledButton(
-          onPressed: () async {
-            if (await openPage<bool>(context, EntryForm(widget.ledger)) ==
-                    true &&
-                mounted)
-              refresh();
-          },
-          child: const Text('Catat transaksi'),
-        ),
-      ),
+      DashboardPage(widget.ledger, revision, refresh),
       HistoryPage(widget.ledger, revision, refresh),
       WalletsPage(widget.ledger, refresh, revision),
       ListView(

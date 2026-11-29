@@ -1,0 +1,246 @@
+part of 'main.dart';
+
+typedef DashboardData = ({
+  int balance,
+  List<RowData> daily,
+  List<RowData> categories,
+});
+
+class DashboardPage extends StatefulWidget {
+  const DashboardPage(this.ledger, this.revision, this.changed, {super.key});
+  final Ledger ledger;
+  final int revision;
+  final VoidCallback changed;
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  int days = 7;
+  late DateTimeRange range = makeRange();
+  late Future<DashboardData> data = load();
+  DateTimeRange makeRange() {
+    final today = localDay(DateTime.now());
+    return DateTimeRange(start: localDay(today, 1 - days), end: today);
+  }
+
+  Future<DashboardData> load() async {
+    final args = [dateKey(range.start), dateKey(range.end)];
+    final result = await Future.wait([
+      widget.ledger.wallets(),
+      widget.ledger.totals('e.day BETWEEN ? AND ?', args, group: 'e.day'),
+      widget.ledger.totals(
+        "e.day BETWEEN ? AND ? AND c.kind = 'expense'",
+        args,
+        group: 'c.id',
+      ),
+      widget.ledger.categories(),
+    ]);
+    final names = {for (final row in result[3]) row['id']: row['name']};
+    return (
+      balance: balanceOf(result[0]),
+      daily: result[1],
+      categories: [
+        for (final row in result[2]) {...row, 'name': names[row['bucket']]},
+      ],
+    );
+  }
+
+  void refresh() => setState(() {
+    range = makeRange();
+    data = load();
+  });
+
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision) {
+      range = makeRange();
+      data = load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => QueryView(
+    future: data,
+    retry: refresh,
+    content: (result) {
+      final theme = Theme.of(context);
+      final expense = result.categories.fold(
+        0,
+        (sum, row) => sum + (row['total'] as int),
+      );
+      return RefreshIndicator(
+        onRefresh: () async {
+          refresh();
+          await data;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            BalancePanel('Saldo gabungan saat ini', result.balance),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () async {
+                if (await openPage<bool>(context, EntryForm(widget.ledger)) ==
+                        true &&
+                    mounted)
+                  widget.changed();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Catat transaksi'),
+            ),
+            const SizedBox(height: 24),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 7, label: Text('7 hari')),
+                ButtonSegment(value: 30, label: Text('30 hari')),
+              ],
+              selected: {days},
+              onSelectionChanged: (value) {
+                days = value.single;
+                refresh();
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(rangeLabel(context, range), style: theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TotalsPanel(result.daily),
+            const SizedBox(height: 24),
+            Text('Arus kas harian', style: theme.textTheme.titleLarge),
+            CashTrend(
+              key: ValueKey((days, dateKey(range.end))),
+              range: range,
+              count: days,
+              daily: result.daily,
+            ),
+            const SizedBox(height: 24),
+            Text('Pengeluaran per kategori', style: theme.textTheme.titleLarge),
+            if (result.categories.isEmpty)
+              const EmptyMessage('Belum ada pengeluaran pada periode ini'),
+            for (final row in result.categories) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: Text(row['name'] as String)),
+                  const SizedBox(width: 8),
+                  Flexible(child: Money(row['total'] as int)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              LinearProgressIndicator(
+                value: (row['total'] as int) / expense,
+                color: theme.colorScheme.tertiary,
+                semanticsLabel: row['name'] as String,
+              ),
+              Text(
+                '${((row['total'] as int) * 100 / expense).toStringAsFixed(1).replaceAll('.', ',')}%',
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class CashTrend extends StatefulWidget {
+  const CashTrend({
+    super.key,
+    required this.range,
+    required this.count,
+    required this.daily,
+  });
+  final DateTimeRange range;
+  final int count;
+  final List<RowData> daily;
+  @override
+  State<CashTrend> createState() => _CashTrendState();
+}
+
+class _CashTrendState extends State<CashTrend> {
+  late int selected = widget.count - 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final sums = {
+      for (final row in widget.daily)
+        (row['bucket'], row['kind']): row['total'] as int,
+    };
+    final peak = sums.values.fold(1, (max, value) => value > max ? value : max);
+    String day(int index) => dateKey(localDay(widget.range.start, index));
+    (int, int) values(int index) =>
+        (sums[(day(index), 'income')] ?? 0, sums[(day(index), 'expense')] ?? 0);
+    final date = readableDate(context, day(selected));
+    final (income, expense) = values(selected);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          children: [
+            Text('■ Pemasukan', style: TextStyle(color: colors.primary)),
+            Text('■ Pengeluaran', style: TextStyle(color: colors.tertiary)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ExcludeSemantics(
+          child: SizedBox(
+            height: 112,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var index = 0; index < widget.count; index++)
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: index == selected
+                            ? colors.surfaceContainerHighest
+                            : null,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 2 + 104 * values(index).$1 / peak,
+                              color: colors.primary,
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 2 + 104 * values(index).$2 / peak,
+                              color: colors.tertiary,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Slider(
+          value: selected.toDouble(),
+          max: (widget.count - 1).toDouble(),
+          divisions: widget.count - 1,
+          label: date,
+          semanticFormatterCallback: (value) =>
+              readableDate(context, day(value.round())),
+          onChanged: (value) => setState(() => selected = value.round()),
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            '$date · Pemasukan ${rupiah(income)} · Pengeluaran ${rupiah(expense)}',
+          ),
+        ),
+      ],
+    );
+  }
+}
