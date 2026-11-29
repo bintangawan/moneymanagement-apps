@@ -45,15 +45,17 @@ class QueryView<T> extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: future,
     builder: (_, snapshot) {
-      if (snapshot.hasError)
+      if (snapshot.hasError) {
         return Center(
           child: TextButton(
             onPressed: retry,
             child: const Text('Gagal memuat. Coba lagi'),
           ),
         );
-      if (!snapshot.hasData)
+      }
+      if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       return content(snapshot.requireData);
     },
   );
@@ -75,8 +77,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
   Future<void> edit([RowData? row]) async {
     if (await openPage<bool>(context, CategoryForm(widget.ledger, kind, row)) ==
             true &&
-        mounted)
+        mounted) {
       refresh();
+    }
   }
 
   @override
@@ -207,8 +210,9 @@ class _CategoryFormState extends State<CategoryForm> {
             onPressed: busy
                 ? null
                 : () {
-                    if (form.currentState!.validate())
+                    if (form.currentState!.validate()) {
                       write({'name': name.text.trim(), 'kind': kind});
+                    }
                   },
             child: const Text('Simpan'),
           ),
@@ -223,8 +227,9 @@ class _CategoryFormState extends State<CategoryForm> {
                             context,
                             'Arsipkan',
                             'Kategori tetap tampil pada transaksi yang sudah dicatat.',
-                          ))
+                          )) {
                         return;
+                      }
                       if (mounted) await write({'archived': archive ? 1 : 0});
                     },
               child: Text(

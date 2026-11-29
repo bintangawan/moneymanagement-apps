@@ -85,8 +85,9 @@ class _DashboardPageState extends State<DashboardPage> {
               onPressed: () async {
                 if (await openPage<bool>(context, EntryForm(widget.ledger)) ==
                         true &&
-                    mounted)
+                    mounted) {
                   widget.changed();
+                }
               },
               icon: const Icon(Icons.add),
               label: const Text('Catat transaksi'),

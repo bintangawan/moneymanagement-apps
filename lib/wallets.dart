@@ -61,8 +61,9 @@ class _WalletsPageState extends State<WalletsPage> {
             onPressed: () async {
               if (await openPage<bool>(context, WalletForm(widget.ledger)) ==
                       true &&
-                  mounted)
+                  mounted) {
                 widget.changed();
+              }
             },
             icon: const Icon(Icons.add),
             label: const Text('Tambah dompet'),
@@ -166,8 +167,9 @@ class _WalletDetailState extends State<WalletDetail> {
                                   ),
                                 ) ==
                                 true &&
-                            mounted)
+                            mounted) {
                           changed();
+                        }
                       },
                 icon: const Icon(Icons.add),
                 label: const Text('Tambah saldo'),
@@ -181,8 +183,9 @@ class _WalletDetailState extends State<WalletDetail> {
                                 WalletForm(widget.ledger, row: row),
                               ) ==
                               true &&
-                          mounted)
+                          mounted) {
                         changed();
+                      }
                     },
               child: const Text('Ubah dompet'),
             ),
@@ -196,8 +199,9 @@ class _WalletDetailState extends State<WalletDetail> {
                             context,
                             'Arsipkan',
                             'Dompet akan dikeluarkan dari saldo gabungan. Transaksi lama tetap ada.',
-                          ))
+                          )) {
                         return;
+                      }
                       if (!context.mounted) return;
                       setState(() => busy = true);
                       final saved = await saveAction(

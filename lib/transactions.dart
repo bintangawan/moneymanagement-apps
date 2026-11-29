@@ -63,16 +63,18 @@ class _EntryListState extends State<EntryList> {
     itemBuilder: (context, index) {
       if (index == 0) return widget.header;
       if (index == rows.length + 1) {
-        if (loading)
+        if (loading) {
           return const Padding(
             padding: EdgeInsets.all(16),
             child: Center(child: CircularProgressIndicator()),
           );
-        if (more)
+        }
+        if (more) {
           return TextButton(
             onPressed: load,
             child: Text(failed ? 'Gagal memuat. Coba lagi' : 'Muat lagi'),
           );
+        }
         return rows.isEmpty
             ? EmptyMessage(widget.empty)
             : const SizedBox(height: 16);
@@ -189,8 +191,9 @@ class _EntryDetailState extends State<EntryDetail> {
                       context,
                       EntryForm(widget.ledger, row: row),
                     );
-                    if (changed == true && context.mounted)
+                    if (changed == true && context.mounted) {
                       Navigator.pop(context, true);
+                    }
                   },
             child: const Text('Ubah'),
           ),
@@ -202,8 +205,9 @@ class _EntryDetailState extends State<EntryDetail> {
                       context,
                       'Hapus',
                       'Saldo dan ringkasan akan dihitung ulang.',
-                    ))
+                    )) {
                       return;
+                    }
                     if (!context.mounted) return;
                     setState(() => busy = true);
                     final saved = await saveAction(
@@ -271,8 +275,9 @@ class _EntryFormState extends State<EntryForm> {
     if (busy ||
         !form.currentState!.validate() ||
         walletId == null ||
-        categoryId == null)
+        categoryId == null) {
       return;
+    }
     setState(() => busy = true);
     final saved = await saveAction(
       context,
@@ -400,8 +405,9 @@ class _EntryFormState extends State<EntryForm> {
                           lastDate: DateTime(2200),
                           initialDate: date,
                         );
-                        if (chosen != null && mounted)
+                        if (chosen != null && mounted) {
                           setState(() => date = chosen);
+                        }
                       },
               ),
               TextFormField(
