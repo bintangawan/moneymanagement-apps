@@ -5,7 +5,8 @@ import 'package:kelola_uang/shared/finance_widgets.dart';
 import 'package:kelola_uang/shared/ui_actions.dart';
 
 class CategoriesPage extends StatefulWidget {
-  const CategoriesPage(this.ledger, {super.key});
+  const CategoriesPage(this.ledger, {super.key, this.onChanged});
+  final VoidCallback? onChanged;
   final Ledger ledger;
   @override
   State<CategoriesPage> createState() => _CategoriesPageState();
@@ -22,6 +23,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             true &&
         mounted) {
       refresh();
+      widget.onChanged?.call();
     }
   }
 

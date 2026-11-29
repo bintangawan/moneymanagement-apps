@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:kelola_uang/core/dates.dart';
 import 'package:kelola_uang/core/formatting.dart';
@@ -7,6 +6,7 @@ import 'package:kelola_uang/data/ledger.dart';
 import 'package:kelola_uang/features/categories/categories_page.dart';
 import 'package:kelola_uang/shared/finance_widgets.dart';
 import 'package:kelola_uang/shared/ui_actions.dart';
+import 'package:kelola_uang/shared/rupiah_input.dart';
 
 class EntryList extends StatefulWidget {
   const EntryList({
@@ -100,14 +100,17 @@ class _EntryListState extends State<EntryList> {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-          EntryTile(row, () async {
-            final changed = await openPage<bool>(
-              context,
-              EntryDetail(widget.ledger, row),
-            );
-            if (changed == true && mounted) widget.onChange();
-          }),
-          const Divider(height: 1),
+          FinanceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: EntryTile(row, () async {
+              final changed = await openPage<bool>(
+                context,
+                EntryDetail(widget.ledger, row),
+              );
+              if (changed == true && mounted) widget.onChange();
+            }),
+          ),
+          const SizedBox(height: 6),
         ],
       );
     },
@@ -124,9 +127,9 @@ class EntryTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(
+      leading: FinanceIcon(
         income ? Icons.south_west : Icons.north_east,
-        color: income ? colors.primary : colors.tertiary,
+        expense: !income,
       ),
       title: Text(row['category'] as String),
       subtitle: Text(row['wallet'] as String),
@@ -158,77 +161,122 @@ class _EntryDetailState extends State<EntryDetail> {
   Widget build(BuildContext context) {
     final row = widget.row;
     final kind = row['kind'] as String;
+    final income = kind == 'income';
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Detail transaksi')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(kindLabel(kind)),
-          Money(
-            row['amount'] as int,
-            prefix: kind == 'income' ? '+' : '−',
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: 16),
-          ListTile(
-            title: const Text('Kategori'),
-            subtitle: Text(row['category'] as String),
-          ),
-          ListTile(
-            title: const Text('Dompet'),
-            subtitle: Text(row['wallet'] as String),
-          ),
-          ListTile(
-            title: const Text('Tanggal'),
-            subtitle: Text(readableDate(context, row['day'] as String)),
-          ),
-          if ((row['note'] as String).isNotEmpty)
-            ListTile(
-              title: const Text('Catatan'),
-              subtitle: Text(row['note'] as String),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            FinanceCard(
+              tinted: income,
+              child: Column(
+                children: [
+                  FinanceIcon(
+                    income ? Icons.south_west : Icons.north_east,
+                    expense: !income,
+                  ),
+                  const SizedBox(height: 8),
+                  Money(
+                    row['amount'] as int,
+                    prefix: income ? '+' : '−',
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: income ? colors.primary : colors.tertiary,
+                    ),
+                  ),
+                  Text(kindLabel(kind), style: theme.textTheme.titleSmall),
+                ],
+              ),
             ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () async {
-                    final changed = await openPage<bool>(
-                      context,
-                      EntryForm(widget.ledger, row: row),
-                    );
-                    if (changed == true && context.mounted) {
-                      Navigator.pop(context, true);
-                    }
-                  },
-            child: const Text('Ubah'),
-          ),
-          TextButton(
-            onPressed: busy
-                ? null
-                : () async {
-                    if (!await confirm(
-                      context,
-                      'Hapus',
-                      'Saldo dan ringkasan akan dihitung ulang.',
-                    )) {
-                      return;
-                    }
-                    if (!context.mounted) return;
-                    setState(() => busy = true);
-                    final saved = await saveAction(
-                      context,
-                      () => widget.ledger.deleteEntry(row['id'] as int),
-                    );
-                    if (!context.mounted) return;
-                    if (saved) {
-                      Navigator.pop(context, true);
-                    } else {
-                      setState(() => busy = false);
-                    }
-                  },
-            child: const Text('Hapus transaksi'),
-          ),
-        ],
+            const SizedBox(height: 12),
+            FinanceCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.label_outline),
+                    title: const Text('Kategori'),
+                    subtitle: Text(row['category'] as String),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    title: const Text('Dompet'),
+                    subtitle: Text(row['wallet'] as String),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.event_outlined),
+                    title: const Text('Tanggal'),
+                    subtitle: Text(readableDate(context, row['day'] as String)),
+                  ),
+                  if ((row['note'] as String).isNotEmpty) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.notes),
+                      title: const Text('Catatan'),
+                      subtitle: Text(row['note'] as String),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      var categoriesChanged = false;
+                      final changed = await openPage<bool>(
+                        context,
+                        EntryForm(
+                          widget.ledger,
+                          row: row,
+                          onCategoriesChanged: () => categoriesChanged = true,
+                        ),
+                      );
+                      if ((changed == true || categoriesChanged) &&
+                          context.mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
+              child: const Text('Ubah transaksi'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: colors.error),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (!await confirm(
+                        context,
+                        'Hapus transaksi?',
+                        "Saldo dompet ${row['wallet']} dan laporan akan dihitung ulang.",
+                        confirmLabel: 'Hapus',
+                        destructive: true,
+                      )) {
+                        return;
+                      }
+                      if (!context.mounted) return;
+                      setState(() => busy = true);
+                      final saved = await saveAction(
+                        context,
+                        () => widget.ledger.deleteEntry(row['id'] as int),
+                      );
+                      if (!context.mounted) return;
+                      if (saved) {
+                        Navigator.pop(context, true);
+                      } else {
+                        setState(() => busy = false);
+                      }
+                    },
+              child: const Text('Hapus transaksi'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -241,11 +289,13 @@ class EntryForm extends StatefulWidget {
     this.row,
     this.wallet,
     this.initialKind = 'expense',
+    this.onCategoriesChanged,
   });
   final Ledger ledger;
   final RowData? row;
   final int? wallet;
   final String initialKind;
+  final VoidCallback? onCategoriesChanged;
   @override
   State<EntryForm> createState() => _EntryFormState();
 }
@@ -253,7 +303,9 @@ class EntryForm extends StatefulWidget {
 class _EntryFormState extends State<EntryForm> {
   final form = GlobalKey<FormState>();
   late final amount = TextEditingController(
-    text: widget.row?['amount']?.toString(),
+    text: widget.row == null
+        ? null
+        : RupiahInputFormatter.format(widget.row!['amount'] as int),
   );
   late final note = TextEditingController(text: widget.row?['note'] as String?);
   late String kind = widget.row?['kind'] as String? ?? widget.initialKind;
@@ -287,7 +339,7 @@ class _EntryFormState extends State<EntryForm> {
     final saved = await saveAction(
       context,
       () => widget.ledger.save('entries', {
-        'amount': int.parse(amount.text),
+        'amount': RupiahInputFormatter.parse(amount.text)!,
         'wallet_id': walletId,
         'category_id': categoryId,
         'note': note.text.trim(),
@@ -333,102 +385,124 @@ class _EntryFormState extends State<EntryForm> {
             : null;
         return Form(
           key: form,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KindPicker(
-                kind,
-                busy
-                    ? null
-                    : (value) => setState(() {
-                        kind = value;
-                        category = null;
-                      }),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: amount,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(12),
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'Nominal',
-                  prefixText: 'Rp ',
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    KindPicker(
+                      kind,
+                      busy
+                          ? null
+                          : (value) => setState(() {
+                              kind = value;
+                              category = null;
+                            }),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: amount,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: const [RupiahInputFormatter()],
+                      enabled: !busy,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                      decoration: const InputDecoration(
+                        labelText: 'Nominal',
+                        prefixText: 'Rp ',
+                        hintText: '0',
+                      ),
+                      validator: (value) =>
+                          (RupiahInputFormatter.parse(value ?? '') ?? 0) <= 0
+                          ? 'Masukkan nominal lebih dari nol'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    choiceField(
+                      'Kategori',
+                      categories,
+                      selectedCategory,
+                      (value) => setState(() => category = value),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                await openPage<void>(
+                                  context,
+                                  CategoriesPage(
+                                    widget.ledger,
+                                    onChanged: widget.onCategoriesChanged,
+                                  ),
+                                );
+                                if (mounted) refresh();
+                              },
+                        child: const Text('Kelola kategori'),
+                      ),
+                    ),
+                    choiceField(
+                      'Dompet',
+                      wallets,
+                      selectedWallet,
+                      (value) => setState(() => wallet = value),
+                    ),
+                    if (wallets.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Buat dompet dari tab Dompet untuk mulai mencatat.',
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    FinanceCard(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        title: const Text('Tanggal'),
+                        subtitle: Text(readableDate(context, dateKey(date))),
+                        trailing: const Icon(Icons.calendar_today),
+                        onTap: busy
+                            ? null
+                            : () async {
+                                final chosen = await showDatePicker(
+                                  context: context,
+                                  firstDate: DateTime(1900),
+                                  lastDate: DateTime(2200, 12, 31),
+                                  initialDate: date,
+                                );
+                                if (chosen != null && mounted) {
+                                  setState(() => date = chosen);
+                                }
+                              },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: note,
+                      enabled: !busy,
+                      maxLength: 300,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Catatan (opsional)',
+                      ),
+                    ),
+                  ],
                 ),
-                validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0
-                    ? 'Masukkan nominal lebih dari nol'
-                    : null,
               ),
-              const SizedBox(height: 16),
-              choiceField(
-                'Kategori',
-                categories,
-                selectedCategory,
-                (value) => setState(() => category = value),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton.icon(
                   onPressed: busy
                       ? null
-                      : () async {
-                          await openPage<void>(
-                            context,
-                            CategoriesPage(widget.ledger),
-                          );
-                          if (mounted) refresh();
-                        },
-                  child: const Text('Kelola kategori'),
+                      : () => submit(selectedWallet, selectedCategory),
+                  icon: const Icon(Icons.check),
+                  label: Text(busy ? 'Menyimpan…' : 'Simpan transaksi'),
                 ),
-              ),
-              choiceField(
-                'Dompet',
-                wallets,
-                selectedWallet,
-                (value) => setState(() => wallet = value),
-              ),
-              if (wallets.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Buat dompet dari tab Dompet untuk mulai mencatat.',
-                  ),
-                ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tanggal'),
-                subtitle: Text(readableDate(context, dateKey(date))),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: busy
-                    ? null
-                    : () async {
-                        final chosen = await showDatePicker(
-                          context: context,
-                          firstDate: DateTime(1900),
-                          lastDate: DateTime(2200),
-                          initialDate: date,
-                        );
-                        if (chosen != null && mounted) {
-                          setState(() => date = chosen);
-                        }
-                      },
-              ),
-              TextFormField(
-                controller: note,
-                maxLength: 300,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan (opsional)',
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: busy
-                    ? null
-                    : () => submit(selectedWallet, selectedCategory),
-                child: const Text('Simpan'),
               ),
             ],
           ),

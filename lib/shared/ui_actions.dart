@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 Future<bool> confirm(
   BuildContext context,
   String title,
-  String message,
-) async =>
+  String message, {
+  String? confirmLabel,
+  bool destructive = false,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -16,8 +18,14 @@ Future<bool> confirm(
             child: const Text('Batal'),
           ),
           FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  )
+                : null,
             onPressed: () => Navigator.pop(context, true),
-            child: Text(title),
+            child: Text(confirmLabel ?? title),
           ),
         ],
       ),
