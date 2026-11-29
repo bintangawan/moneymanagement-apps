@@ -12,15 +12,13 @@ class EntryList extends StatefulWidget {
   const EntryList({
     super.key,
     required this.ledger,
-    required this.predicate,
-    required this.args,
+    required this.filter,
     required this.onChange,
     required this.empty,
     required this.header,
   });
   final Ledger ledger;
-  final String predicate;
-  final List<Object?> args;
+  final EntryFilter filter;
   final VoidCallback onChange;
   final String empty;
   final Widget header;
@@ -48,8 +46,7 @@ class _EntryListState extends State<EntryList> {
     });
     try {
       final entries = await widget.ledger.entries(
-        predicate: widget.predicate,
-        args: widget.args,
+        filter: widget.filter,
         offset: rows.length,
       );
       if (!mounted) return;
@@ -319,7 +316,9 @@ class _EntryFormState extends State<EntryForm> {
 
   Future<List<List<RowData>>> loadChoices() =>
       Future.wait([widget.ledger.wallets(), widget.ledger.categories()]);
-  void refresh() => setState(() => choices = loadChoices());
+  void refresh() => setState(() {
+    choices = loadChoices();
+  });
 
   @override
   void dispose() {
@@ -338,13 +337,17 @@ class _EntryFormState extends State<EntryForm> {
     setState(() => busy = true);
     final saved = await saveAction(
       context,
-      () => widget.ledger.save('entries', {
-        'amount': RupiahInputFormatter.parse(amount.text)!,
-        'wallet_id': walletId,
-        'category_id': categoryId,
-        'note': note.text.trim(),
-        'day': dateKey(date),
-      }, widget.row?['id'] as int?),
+      () => widget.ledger.saveEntry(
+        {
+          'amount': RupiahInputFormatter.parse(amount.text)!,
+          'wallet_id': walletId,
+          'category_id': categoryId,
+          'note': note.text.trim(),
+          'day': dateKey(date),
+        },
+        kind: kind,
+        id: widget.row?['id'] as int?,
+      ),
     );
     if (!mounted) return;
     if (saved) {

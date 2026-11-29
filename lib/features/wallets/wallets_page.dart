@@ -18,7 +18,9 @@ class WalletsPage extends StatefulWidget {
 class _WalletsPageState extends State<WalletsPage> {
   late Future<List<RowData>> data = widget.ledger.wallets();
   bool archived = false;
-  void refresh() => setState(() => data = widget.ledger.wallets());
+  void refresh() => setState(() {
+    data = widget.ledger.wallets();
+  });
 
   @override
   void didUpdateWidget(covariant WalletsPage oldWidget) {
@@ -146,8 +148,7 @@ class _WalletDetailState extends State<WalletDetail> {
         content: (row) => EntryList(
           key: ValueKey(revision),
           ledger: widget.ledger,
-          predicate: 'e.wallet_id = ?',
-          args: [id],
+          filter: EntryFilter(wallet: id),
           onChange: changed,
           empty: 'Belum ada transaksi untuk dompet ini',
           header: Column(
@@ -220,7 +221,7 @@ class _WalletDetailState extends State<WalletDetail> {
                         setState(() => busy = true);
                         final saved = await saveAction(
                           context,
-                          () => widget.ledger.save('wallets', {
+                          () => widget.ledger.saveWallet({
                             'archived': archive ? 1 : 0,
                           }, id),
                         );
@@ -269,7 +270,7 @@ class _WalletFormState extends State<WalletForm> {
     setState(() => busy = true);
     final saved = await saveAction(
       context,
-      () => widget.ledger.save('wallets', {
+      () => widget.ledger.saveWallet({
         'name': name.text.trim(),
         if (widget.row == null)
           'opening': RupiahInputFormatter.parse(opening.text)!,

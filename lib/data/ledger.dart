@@ -1,3 +1,4 @@
+import 'package:kelola_uang/core/formatting.dart';
 import 'package:sqflite/sqflite.dart';
 
 typedef RowData = Map<String, Object?>;
@@ -6,6 +7,41 @@ bool active(RowData row) => row['archived'] == 0;
 
 int balanceOf(Iterable<RowData> wallets) =>
     wallets.where(active).fold(0, (sum, row) => sum + (row['balance'] as int));
+
+enum TotalsGroup { kind, day, category }
+
+class EntryFilter {
+  const EntryFilter({
+    this.start,
+    this.end,
+    this.kind,
+    this.wallet,
+    this.category,
+  });
+
+  final DateTime? start;
+  final DateTime? end;
+  final String? kind;
+  final int? wallet;
+  final int? category;
+
+  String get _predicate => [
+    '1',
+    if (start != null) 'e.day >= ?',
+    if (end != null) 'e.day <= ?',
+    if (kind != null) 'c.kind = ?',
+    if (wallet != null) 'e.wallet_id = ?',
+    if (category != null) 'e.category_id = ?',
+  ].join(' AND ');
+
+  List<Object> get _arguments => [
+    if (start case final value?) dateKey(value),
+    if (end case final value?) dateKey(value),
+    ?kind,
+    ?wallet,
+    ?category,
+  ];
+}
 
 class Ledger {
   Ledger(this.db);
@@ -69,31 +105,39 @@ class Ledger {
       'FROM entries e JOIN categories c ON e.category_id = c.id JOIN wallets w ON e.wallet_id = w.id';
 
   Future<List<RowData>> entries({
-    String predicate = '1',
-    List<Object?> args = const [],
+    EntryFilter filter = const EntryFilter(),
     int offset = 0,
   }) => db.rawQuery(
     '''
     SELECT e.*, c.name AS category, c.kind, w.name AS wallet $joins
-    WHERE $predicate ORDER BY e.day DESC, e.id DESC LIMIT 40 OFFSET ?
+    WHERE ${filter._predicate} ORDER BY e.day DESC, e.id DESC LIMIT 40 OFFSET ?
   ''',
-    [...args, offset],
+    [...filter._arguments, offset],
   );
 
   Future<List<RowData>> totals(
-    String predicate,
-    List<Object?> args, {
-    String group = 'c.kind',
-  }) => db.rawQuery('''
-    SELECT $group AS bucket, c.kind, SUM(e.amount) AS total $joins
-    WHERE $predicate GROUP BY $group, c.kind ORDER BY total DESC
-  ''', args);
+    EntryFilter filter, {
+    TotalsGroup group = TotalsGroup.kind,
+  }) {
+    final bucket = switch (group) {
+      TotalsGroup.kind => 'c.kind',
+      TotalsGroup.day => 'e.day',
+      TotalsGroup.category => 'c.id',
+    };
+    final categoryName = group == TotalsGroup.category
+        ? ', c.name AS name'
+        : '';
+    return db.rawQuery('''
+      SELECT $bucket AS bucket, c.kind, SUM(e.amount) AS total$categoryName $joins
+      WHERE ${filter._predicate} GROUP BY $bucket, c.kind ORDER BY total DESC
+    ''', filter._arguments);
+  }
 
-  Future<void> save(String table, RowData data, [int? id]) async {
+  Future<void> saveWallet(RowData data, [int? id]) async {
     if (id == null) {
-      await db.insert(table, data);
+      await db.insert('wallets', data);
     } else {
-      await db.update(table, data, where: 'id = ?', whereArgs: [id]);
+      await db.update('wallets', data, where: 'id = ?', whereArgs: [id]);
     }
   }
 
@@ -101,13 +145,71 @@ class Ledger {
     await db.delete('entries', where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<bool> categoryUsed(int id) async => (await db.query(
-    'entries',
-    columns: ['id'],
-    where: 'category_id = ?',
-    whereArgs: [id],
-    limit: 1,
-  )).isNotEmpty;
+  Future<void> saveEntry(RowData values, {required String kind, int? id}) =>
+      db.transaction((transaction) async {
+        final previous = id == null
+            ? null
+            : await _rowById(transaction, 'entries', id);
+        final wallet = await _rowById(
+          transaction,
+          'wallets',
+          values['wallet_id'] as int,
+        );
+        final category = await _rowById(
+          transaction,
+          'categories',
+          values['category_id'] as int,
+        );
+        if ((!active(wallet) && wallet['id'] != previous?['wallet_id']) ||
+            (!active(category) && category['id'] != previous?['category_id']) ||
+            category['kind'] != kind) {
+          throw StateError('Pilihan dompet atau kategori telah berubah.');
+        }
+        if (id == null) {
+          await transaction.insert('entries', values);
+        } else {
+          await transaction.update(
+            'entries',
+            values,
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+      });
+
+  Future<void> saveCategory(RowData values, [int? id]) =>
+      db.transaction((transaction) async {
+        if (id == null) {
+          await transaction.insert('categories', values);
+          return;
+        }
+        final previous = await _rowById(transaction, 'categories', id);
+        if (values.containsKey('kind') &&
+            values['kind'] != previous['kind'] &&
+            await _categoryUsed(transaction, id)) {
+          throw StateError('Jenis kategori yang sudah digunakan terkunci.');
+        }
+        await transaction.update(
+          'categories',
+          values,
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      });
+
+  Future<RowData> _rowById(DatabaseExecutor db, String table, int id) async =>
+      (await db.query(table, where: 'id = ?', whereArgs: [id])).single;
+
+  Future<bool> categoryUsed(int id) => _categoryUsed(db, id);
+
+  Future<bool> _categoryUsed(DatabaseExecutor db, int id) async =>
+      (await db.query(
+        'entries',
+        columns: ['id'],
+        where: 'category_id = ?',
+        whereArgs: [id],
+        limit: 1,
+      )).isNotEmpty;
 
   Future<String?> theme() async =>
       (await db.query('settings', limit: 1)).firstOrNull?['theme'] as String?;

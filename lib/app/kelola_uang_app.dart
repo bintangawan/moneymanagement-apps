@@ -41,7 +41,9 @@ class _KelolaUangState extends State<KelolaUang> {
           return Scaffold(
             body: Center(
               child: FilledButton(
-                onPressed: () => setState(() => opening = open()),
+                onPressed: () => setState(() {
+                  opening = open();
+                }),
                 child: const Text('Gagal membuka data. Coba lagi'),
               ),
             ),

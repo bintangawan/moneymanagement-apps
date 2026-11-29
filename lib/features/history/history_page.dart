@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:kelola_uang/core/dates.dart';
-import 'package:kelola_uang/core/formatting.dart';
 import 'package:kelola_uang/data/ledger.dart';
 import 'package:kelola_uang/features/history/history_range_sheet.dart';
 import 'package:kelola_uang/features/transactions/transactions.dart';
@@ -27,21 +26,15 @@ class _HistoryPageState extends State<HistoryPage> {
   late Future<List<RowData>> totals = load();
   DateTimeRange get range =>
       period == Period.custom ? custom! : reportRange(period, anchor);
-  String get predicate => [
-    'e.day BETWEEN ? AND ?',
-    if (filters.kind != null) 'c.kind = ?',
-    if (filters.wallet != null) 'e.wallet_id = ?',
-    if (filters.category != null) 'e.category_id = ?',
-  ].join(' AND ');
-  List<Object?> get args => [
-    dateKey(range.start),
-    dateKey(range.end),
-    ?filters.kind,
-    ?filters.wallet,
-    ?filters.category,
-  ];
+  EntryFilter get filter => EntryFilter(
+    start: range.start,
+    end: range.end,
+    kind: filters.kind,
+    wallet: filters.wallet,
+    category: filters.category,
+  );
 
-  Future<List<RowData>> load() => widget.ledger.totals(predicate, args);
+  Future<List<RowData>> load() => widget.ledger.totals(filter);
   void changed(VoidCallback update) => setState(() {
     update();
     version++;
@@ -111,8 +104,7 @@ class _HistoryPageState extends State<HistoryPage> {
     return EntryList(
       key: ValueKey((version, widget.revision)),
       ledger: widget.ledger,
-      predicate: predicate,
-      args: args,
+      filter: filter,
       onChange: widget.changed,
       empty: count == 0
           ? 'Belum ada transaksi pada periode ini'
@@ -200,7 +192,9 @@ class _HistoryFilterSheetState extends State<HistoryFilterSheet> {
   Widget build(BuildContext context) => SafeArea(
     child: QueryView(
       future: data,
-      retry: () => setState(() => data = read()),
+      retry: () => setState(() {
+        data = read();
+      }),
       content: (sets) => SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(

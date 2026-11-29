@@ -16,7 +16,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
   String kind = 'income';
   bool archived = false;
   late Future<List<RowData>> data = widget.ledger.categories();
-  void refresh() => setState(() => data = widget.ledger.categories());
+  void refresh() => setState(() {
+    data = widget.ledger.categories();
+  });
 
   Future<void> edit([RowData? row]) async {
     if (await openPage<bool>(context, CategoryForm(widget.ledger, kind, row)) ==
@@ -136,7 +138,7 @@ class _CategoryFormState extends State<CategoryForm> {
     setState(() => busy = true);
     final saved = await saveAction(
       context,
-      () => widget.ledger.save('categories', data, widget.row?['id'] as int?),
+      () => widget.ledger.saveCategory(data, widget.row?['id'] as int?),
     );
     if (!mounted) return;
     if (saved) {

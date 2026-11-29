@@ -33,25 +33,24 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<DashboardData> load() async {
-    final args = [dateKey(range.start), dateKey(range.end)];
+    final start = range.start;
+    final end = range.end;
     final result = await Future.wait([
       widget.ledger.wallets(),
-      widget.ledger.totals('e.day BETWEEN ? AND ?', args, group: 'e.day'),
       widget.ledger.totals(
-        "e.day BETWEEN ? AND ? AND c.kind = 'expense'",
-        args,
-        group: 'c.id',
+        EntryFilter(start: start, end: end),
+        group: TotalsGroup.day,
       ),
-      widget.ledger.categories(),
+      widget.ledger.totals(
+        EntryFilter(start: start, end: end, kind: 'expense'),
+        group: TotalsGroup.category,
+      ),
     ]);
-    final names = {for (final row in result[3]) row['id']: row['name']};
     return (
       balance: balanceOf(result[0]),
       activeWallets: result[0].where(active).length,
       daily: result[1],
-      categories: [
-        for (final row in result[2]) {...row, 'name': names[row['bucket']]},
-      ],
+      categories: result[2],
     );
   }
 
